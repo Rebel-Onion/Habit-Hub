@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habit Tracker</title>
+    <!-- Use Tailwind CSS for a modern and responsive design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons for a clean, modern look -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.0.3"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e2e8f0;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 24rem;
+            width: 90%;
+            text-align: center;
+        }
+
+        .day-cell.bg-green-500 { background-color: #22c55e; }
+        .day-cell.bg-lime-400 { background-color: #a3e635; }
+        .day-cell.bg-yellow-400 { background-color: #facc15; }
+        .day-cell.bg-orange-400 { background-color: #fb923c; }
+        .day-cell.bg-red-500 { background-color: #ef4444; }
+        .day-cell.bg-gray-300 { background-color: #d1d5db; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Welcome Card (Initially Visible) -->
+    <div id="welcomeScreen" class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-lg mx-auto text-center transform transition-transform duration-300">
+        <h1 class="text-5xl font-extrabold text-gray-900 mb-4">
+            Welcome to Your Habit Tracker
+        </h1>
+        <p class="text-gray-600 text-lg mb-8">
+            Start building positive habits, one day at a time. Your progress is saved automatically.
+        </p>
+        <button id="startButton" class="px-8 py-4 bg-indigo-600 text-white font-bold rounded-full shadow-lg hover:bg-indigo-700 transition-colors duration-200 transform hover:scale-110">
+            Start Tracking
+        </button>
+    </div>
+
+    <!-- Main Habit Tracker Interface (Initially Hidden) -->
+    <div id="habitTracker" class="hidden flex-col items-center p-8 rounded-2xl shadow-2xl bg-white w-full max-w-xl mx-auto">
+        <div class="w-full flex justify-end items-center mb-6">
+            <button id="showHabitManagementBtn" class="flex items-center space-x-2 text-gray-400 hover:text-gray-800 transition-colors duration-200">
+                <i class="ph ph-pencil text-xl"></i>
+                <span class="text-sm font-medium">Manage Habits</span>
+            </button>
+        </div>
+        <h1 class="text-4xl font-extrabold text-center text-gray-900 mb-6">Daily Habits</h1>
+
+        <!-- Add New Habit Section -->
+        <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4 mb-8 w-full">
+            <input type="text" id="habitInput" placeholder="Enter a new habit..."
+                   class="flex-grow w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition-colors duration-200">
+            <button id="addHabitBtn"
+                    class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-md hover:bg-indigo-700 transition-colors duration-200 transform hover:scale-105">
+                Add Habit
+            </button>
+        </div>
+
+        <!-- Habits List -->
+        <ul id="habitList" class="space-y-4 w-full">
+            <!-- Habit items with progress bars will be dynamically added here -->
+        </ul>
+    </div>
+    
+    <!-- Habit Management Page (Initially Hidden) -->
+    <div id="habitManagementPage" class="hidden flex-col items-center p-8 rounded-2xl shadow-2xl bg-white w-full max-w-xl mx-auto">
+        <div class="w-full flex justify-between items-center mb-6">
+            <button id="backFromManagementBtn" class="text-gray-500 hover:text-gray-800 transition-colors duration-200 flex items-center space-x-2">
+                <i class="ph ph-arrow-left text-xl"></i>
+                <span class="text-sm font-medium">Back to Habits</span>
+            </button>
+        </div>
+        <h1 class="text-4xl font-extrabold text-gray-900 self-start mb-2">Manage Habits</h1>
+        <p class="text-gray-500 self-start mb-6">Edit, reset, or delete your existing habits.</p>
+        
+        <ul id="habitManagementList" class="space-y-4 w-full">
+            <!-- Habit management items will be dynamically added here -->
+        </ul>
+    </div>
+
+    <!-- Habit Details Page (Initially Hidden) -->
+    <div id="habitDetails" class="hidden flex-col items-center p-8 rounded-2xl shadow-2xl bg-white w-full max-w-xl mx-auto" data-current-habit-index="-1">
+        <h1 id="habitTitle" class="text-4xl font-extrabold text-center text-gray-900 mb-6"></h1>
+        
+        <div class="space-y-6 w-full mb-8">
+            <div>
+                <label for="durationDaysInput" class="block text-gray-700 text-lg font-medium mb-2">Duration (days)</label>
+                <input type="number" id="durationDaysInput" placeholder="e.g., 30"
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition-colors duration-200">
+            </div>
+            <div>
+                <label for="startDateInput" class="block text-gray-700 text-lg font-medium mb-2">Start Date</label>
+                <input type="date" id="startDateInput"
+                       class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition-colors duration-200">
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 w-full">
+            <button id="saveDetailsBtn"
+                    class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-md hover:bg-indigo-700 transition-colors duration-200 transform hover:scale-105">
+                Save Details
+            </button>
+            <button id="backButton"
+                    class="w-full sm:w-auto px-6 py-3 bg-gray-300 text-gray-800 font-bold rounded-xl shadow-md hover:bg-gray-400 transition-colors duration-200 transform hover:scale-105">
+                Back to Habits
+            </button>
+        </div>
+    </div>
+
+    <!-- Habit Calendar View (Initially Hidden) -->
+    <div id="calendarView" class="hidden flex-col p-8 rounded-2xl shadow-2xl bg-white w-full max-w-xl mx-auto">
+        <div class="w-full flex justify-between items-center mb-6">
+            <button id="backToHabitsButton" class="text-gray-500 hover:text-gray-800 transition-colors duration-200 flex items-center space-x-2">
+                <i class="ph ph-arrow-left text-xl"></i>
+                <span class="text-sm font-medium">Back to Habits</span>
+            </button>
+        </div>
+        <h1 id="calendarHabitTitle" class="text-4xl font-extrabold text-gray-900 self-start mb-2"></h1>
+        <p class="text-gray-500 self-start mb-6">Track your daily progress. Click a day to update its status.</p>
+        
+        <!-- Calendar Container -->
+        <div id="calendarContainer" class="flex flex-col w-full">
+        </div>
+
+    </div>
+
+    <!-- Completion Status Modal (Hidden by default) -->
+    <div id="completionModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold mb-4">Done?</h2>
+            <div class="space-y-3">
+                <button class="w-full py-3 rounded-xl text-white font-bold shadow-md transition-colors duration-200 bg-green-500 hover:bg-green-600" data-completion="100">100% complete</button>
+                <button class="w-full py-3 rounded-xl text-white font-bold shadow-md transition-colors duration-200 bg-lime-400 hover:bg-lime-500" data-completion="75">75% complete</button>
+                <button class="w-full py-3 rounded-xl text-white font-bold shadow-md transition-colors duration-200 bg-yellow-400 hover:bg-yellow-500" data-completion="50">50% complete</button>
+                <button class="w-full py-3 rounded-xl text-white font-bold shadow-md transition-colors duration-200 bg-orange-400 hover:bg-orange-500" data-completion="25">25% complete</button>
+                <button class="w-full py-3 rounded-xl text-white font-bold shadow-md transition-colors duration-200 bg-red-500 hover:bg-red-600" data-completion="0">Not done</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Habit Name Modal (New, Custom UI) -->
+    <div id="editHabitModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 class="text-2xl font-bold mb-4">Edit Habit Name</h2>
+            <input type="text" id="editHabitInput" placeholder="New habit name"
+                   class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:outline-none focus:border-indigo-500 transition-colors duration-200 mb-4">
+            <div class="flex space-x-4">
+                <button id="saveEditedHabitBtn" class="w-full py-3 rounded-xl text-white font-bold shadow-md transition-colors duration-200 bg-indigo-600 hover:bg-indigo-700">Save</button>
+                <button id="cancelEditBtn" class="w-full py-3 rounded-xl text-gray-800 font-bold shadow-md transition-colors duration-200 bg-gray-300 hover:bg-gray-400">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const habitTracker = document.getElementById('habitTracker');
+        const habitDetails = document.getElementById('habitDetails');
+        const calendarView = document.getElementById('calendarView');
+        const completionModal = document.getElementById('completionModal');
+        const calendarContainer = document.getElementById('calendarContainer');
+        const habitManagementPage = document.getElementById('habitManagementPage');
+        const habitManagementList = document.getElementById('habitManagementList');
+
+        const editHabitModal = document.getElementById('editHabitModal');
+        const editHabitInput = document.getElementById('editHabitInput');
+        const saveEditedHabitBtn = document.getElementById('saveEditedHabitBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+        const startButton = document.getElementById('startButton');
+        const habitInput = document.getElementById('habitInput');
+        const addHabitBtn = document.getElementById('addHabitBtn');
+        const habitList = document.getElementById('habitList');
+
+        const habitTitle = document.getElementById('habitTitle');
+        const durationDaysInput = document.getElementById('durationDaysInput');
+        const startDateInput = document.getElementById('startDateInput');
+        const saveDetailsBtn = document.getElementById('saveDetailsBtn');
+        const backButton = document.getElementById('backButton');
+
+        const calendarHabitTitle = document.getElementById('calendarHabitTitle');
+        const backToHabitsButton = document.getElementById('backToHabitsButton');
+        const showHabitManagementBtn = document.getElementById('showHabitManagementBtn');
+        const backFromManagementBtn = document.getElementById('backFromManagementBtn');
+
+        let habits = JSON.parse(localStorage.getItem('habits')) || [];
+        let currentHabitIndex = -1;
+        let selectedDate = null;
+
+        const saveHabits = () => {
+            localStorage.setItem('habits', JSON.stringify(habits));
+        };
+
+        const deleteHabit = (index) => {
+            habits.splice(index, 1);
+            saveHabits();
+            renderHabits();
+            showHabitManagementPage(); // Re-render the management list after deletion
+        };
+        
+        const resetHabitProgress = (index) => {
+            habits[index].progress = {};
+            saveHabits();
+            renderHabits();
+            showHabitManagementPage();
+        };
+
+        const editHabitName = (index) => {
+            currentHabitIndex = index;
+            editHabitInput.value = habits[index].name;
+            editHabitModal.classList.remove('hidden');
+        };
+
+        const saveEditedName = () => {
+            const newName = editHabitInput.value.trim();
+            if (newName !== "") {
+                habits[currentHabitIndex].name = newName;
+                saveHabits();
+                renderHabits();
+                renderHabitManagementList();
+            }
+            editHabitModal.classList.add('hidden');
+        };
+
+        const renderHabits = () => {
+            habitList.innerHTML = '';
+            habits.forEach((habit, index) => {
+                const li = document.createElement('li');
+                li.className = `w-full relative rounded-xl shadow-md`;
+                
+                let percentageHtml = '';
+                let orangeBarWidth = 0;
+                let completionBarWidth = 0;
+                let progressDifference = 0;
+                let completionPercentage = 0;
+
+                if (habit.duration && habit.startDate) {
+                    const startDate = new Date(habit.startDate + "T00:00:00");
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const oneDay = 1000 * 60 * 60 * 24;
+
+                    const elapsedMilliseconds = today.getTime() - startDate.getTime();
+                    const daysElapsed = Math.floor(elapsedMilliseconds / oneDay);
+                    const daysToTrack = Math.min(daysElapsed >= 0 ? daysElapsed + 1 : 0, habit.duration);
+
+                    const totalCompletionPoints = Object.values(habit.progress).reduce((sum, completion) => sum + completion, 0);
+                    const totalPossiblePoints = habit.duration * 100;
+
+                    orangeBarWidth = (daysToTrack / habit.duration) * 100;
+                    completionPercentage = totalPossiblePoints > 0 ? (totalCompletionPoints / totalPossiblePoints) * 100 : 0;
+                    
+                    completionBarWidth = completionPercentage;
+                    progressDifference = completionPercentage - orangeBarWidth;
+                    
+                    if (completionPercentage >= 100) {
+                        percentageHtml = `<span class="text-blue-600 font-bold text-lg">100%</span>`;
+                    } else if (progressDifference >= 0) {
+                        percentageHtml = `<span class="text-green-500 font-bold text-lg whitespace-nowrap">On track</span>`;
+                    } else {
+                        const formattedDifference = Math.round(Math.abs(progressDifference));
+                        percentageHtml = `<span class="text-red-500 font-bold text-lg whitespace-nowrap">-${formattedDifference}%</span>`;
+                    }
+                }
+
+                li.innerHTML = `
+                    <button class="w-full text-left px-4 py-2 bg-blue-100 text-gray-800 font-bold rounded-xl hover:bg-blue-200 transition-colors duration-200 transform hover:scale-105 habit-button relative z-20 flex flex-col items-center" data-index="${index}">
+                        <!-- Top row with Habit Name and Percentage -->
+                        <div class="flex justify-between w-full mb-2">
+                            <span class="text-lg font-bold text-gray-800">${habit.name}</span>
+                            <div class="text-right w-24">${percentageHtml}</div>
+                        </div>
+
+                        <!-- Progress Bars centered and wider -->
+                        <div class="flex flex-col items-start w-full px-2">
+                            <!-- Time Progress Bar -->
+                            <div class="w-full flex items-center space-x-2 mb-2">
+                                <span class="text-xs text-gray-500 font-normal w-16">Time</span>
+                                <div class="relative flex-grow h-2 rounded-full bg-gray-300 overflow-hidden">
+                                    <div class="absolute inset-0 bg-orange-300 rounded-full transition-all duration-300" style="width: ${orangeBarWidth}%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Completion Progress Bar -->
+                            <div class="w-full flex items-center space-x-2">
+                                <span class="text-xs text-gray-500 font-normal w-16">Completion</span>
+                                <div class="relative flex-grow h-2 rounded-full bg-gray-300 overflow-hidden">
+                                    <div class="absolute inset-0 bg-cyan-400 rounded-full transition-all duration-300" style="width: ${completionBarWidth}%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </button>
+                `;
+                habitList.appendChild(li);
+            });
+        };
+
+        const renderHabitManagementList = () => {
+            habitManagementList.innerHTML = '';
+            habits.forEach((habit, index) => {
+                const li = document.createElement('li');
+                li.className = `w-full relative rounded-xl shadow-md bg-white p-4 flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0`;
+                li.innerHTML = `
+                    <span class="font-bold text-gray-800 text-lg flex-grow text-center sm:text-left">${habit.name}</span>
+                    <div class="flex items-center space-x-2">
+                        <button class="px-4 py-2 bg-green-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-green-600 transition-colors duration-200 reset-progress-btn" data-index="${index}">
+                            Reset Progress
+                        </button>
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-blue-600 transition-colors duration-200 edit-name-btn" data-index="${index}">
+                            Edit
+                        </button>
+                        <button class="px-4 py-2 bg-red-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-red-600 transition-colors duration-200 delete-btn" data-index="${index}">
+                            Delete
+                        </button>
+                    </div>
+                `;
+                habitManagementList.appendChild(li);
+            });
+        };
+
+        const addHabit = () => {
+            const habitName = habitInput.value.trim();
+            if (habitName) {
+                habits.push({ name: habitName, duration: null, startDate: null, progress: {} });
+                habitInput.value = '';
+                saveHabits();
+                renderHabits();
+            }
+        };
+
+        const showHabitDetails = (index) => {
+            const habit = habits[index];
+            currentHabitIndex = index;
+            if (habit.duration !== null && habit.startDate !== null) {
+                habitTracker.classList.add('hidden');
+                calendarView.classList.remove('hidden');
+                calendarView.classList.add('flex');
+                showCalendar(currentHabitIndex);
+            } else {
+                habitTracker.classList.add('hidden');
+                habitDetails.classList.remove('hidden');
+                habitDetails.classList.add('flex');
+                
+                habitTitle.textContent = habit.name;
+                durationDaysInput.value = habit.duration || '';
+                startDateInput.value = habit.startDate || '';
+            }
+        };
+        
+        const getCompletionColor = (completion) => {
+            if (completion === 100) return 'bg-green-500';
+            if (completion === 75) return 'bg-lime-400';
+            if (completion === 50) return 'bg-yellow-400';
+            if (completion === 25) return 'bg-orange-400';
+            if (completion === 0) return 'bg-red-500';
+            return 'bg-gray-300'; // Default for un-tracked days
+        };
+
+        const showCalendar = (index) => {
+            const habit = habits[index];
+            const startDate = new Date(habit.startDate + "T00:00:00");
+            const duration = habit.duration;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            calendarHabitTitle.textContent = habit.name;
+            calendarContainer.innerHTML = '';
+            
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+            if (!startDate || !duration) {
+                const p = document.createElement('p');
+                p.textContent = "Please set a duration and start date for this habit.";
+                p.className = "text-center text-gray-500 my-4";
+                calendarContainer.appendChild(p);
+                return;
+            }
+
+            let currentDate = new Date(startDate);
+            let dayCounter = 0;
+            let lastMonth = -1;
+
+            while (dayCounter < duration) {
+                const currentMonth = currentDate.getMonth();
+                const currentYear = currentDate.getFullYear();
+                
+                if (currentMonth !== lastMonth) {
+                    // Month heading
+                    const monthHeading = document.createElement('h2');
+                    monthHeading.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+                    monthHeading.className = `text-2xl font-bold mt-8 mb-4 text-gray-800`;
+                    calendarContainer.appendChild(monthHeading);
+
+                    // Weekday headers
+                    const weekHeader = document.createElement('div');
+                    weekHeader.className = `grid grid-cols-7 gap-4 text-center font-bold text-gray-400 mb-2`;
+                    weekdays.forEach(day => {
+                        const div = document.createElement('div');
+                        div.textContent = day;
+                        weekHeader.appendChild(div);
+                    });
+                    calendarContainer.appendChild(weekHeader);
+                    
+                    lastMonth = currentMonth;
+                }
+
+                // Calendar grid for the month
+                const monthGrid = document.createElement('div');
+                monthGrid.className = `grid grid-cols-7 gap-4 mb-4`;
+                
+                // Add blank cells for the first week
+                const startDay = currentDate.getDay();
+                for (let i = 0; i < startDay; i++) {
+                    const blankCell = document.createElement('div');
+                    monthGrid.appendChild(blankCell);
+                }
+
+                // Loop through the days of the month
+                const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+                for (let day = currentDate.getDate(); day <= daysInMonth && dayCounter < duration; day++) {
+                    const dayString = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const completion = habit.progress[dayString];
+                    const colorClass = getCompletionColor(completion);
+
+                    const dayCell = document.createElement('button');
+                    dayCell.className = `day-cell relative flex flex-col items-center justify-center p-2 rounded-xl shadow-lg border border-gray-100 transition-all duration-200 hover:scale-105 hover:shadow-xl cursor-pointer`;
+                    dayCell.dataset.date = dayString;
+
+                    // Colored background square
+                    const colorSquare = document.createElement('div');
+                    colorSquare.className = `absolute inset-0 rounded-xl opacity-80 z-0 transition-opacity duration-200 ${colorClass}`;
+                    dayCell.appendChild(colorSquare);
+                    
+                    // Day content (weekday and date)
+                    const weekday = document.createElement('span');
+                    weekday.className = `text-xs font-normal text-white z-10`;
+                    weekday.textContent = weekdays[new Date(dayString).getDay()];
+                    dayCell.appendChild(weekday);
+
+                    const dateNumber = document.createElement('span');
+                    dateNumber.className = `text-2xl font-bold text-white z-10`;
+                    dateNumber.textContent = day;
+                    dayCell.appendChild(dateNumber);
+
+                    monthGrid.appendChild(dayCell);
+                    dayCounter++;
+                }
+
+                calendarContainer.appendChild(monthGrid);
+
+                // Move to the next month for the next loop iteration
+                currentDate = new Date(currentYear, currentMonth + 1, 1);
+            }
+        };
+
+        const saveDetails = () => {
+            const duration = durationDaysInput.value ? parseInt(durationDaysInput.value, 10) : null;
+            const startDate = startDateInput.value || null;
+            
+            if (currentHabitIndex !== -1) {
+                habits[currentHabitIndex].duration = duration;
+                habits[currentHabitIndex].startDate = startDate;
+                saveHabits();
+                
+                habitDetails.classList.add('hidden');
+                calendarView.classList.remove('hidden');
+                calendarView.classList.add('flex');
+                showCalendar(currentHabitIndex);
+            }
+        };
+
+        const showModal = (date) => {
+            selectedDate = date;
+            completionModal.classList.remove('hidden');
+        };
+
+        const hideModal = () => {
+            completionModal.classList.add('hidden');
+            selectedDate = null;
+        };
+
+        const saveCompletionStatus = (completion) => {
+            if (selectedDate && currentHabitIndex !== -1) {
+                habits[currentHabitIndex].progress[selectedDate] = completion;
+                saveHabits();
+                hideModal();
+                showCalendar(currentHabitIndex);
+                renderHabits(); // Re-render the main habit list to update the progress bar
+            }
+        };
+        
+        const showHabitManagementPage = () => {
+            habitTracker.classList.add('hidden');
+            habitDetails.classList.add('hidden');
+            calendarView.classList.add('hidden');
+            habitManagementPage.classList.remove('hidden');
+            habitManagementPage.classList.add('flex');
+            renderHabitManagementList();
+        };
+
+        startButton.addEventListener('click', () => {
+            welcomeScreen.classList.add('hidden');
+            habitTracker.classList.remove('hidden');
+            habitTracker.classList.add('flex');
+            renderHabits();
+        });
+
+        addHabitBtn.addEventListener('click', addHabit);
+        habitInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addHabit();
+            }
+        });
+
+        habitList.addEventListener('click', (e) => {
+            const button = e.target.closest('.habit-button');
+            if (button) {
+                const index = parseInt(button.dataset.index, 10);
+                showHabitDetails(index);
+            }
+        });
+
+        showHabitManagementBtn.addEventListener('click', showHabitManagementPage);
+        backFromManagementBtn.addEventListener('click', () => {
+            habitManagementPage.classList.add('hidden');
+            habitTracker.classList.remove('hidden');
+        });
+
+        habitManagementList.addEventListener('click', (e) => {
+            const deleteBtn = e.target.closest('.delete-btn');
+            const resetBtn = e.target.closest('.reset-progress-btn');
+            const editBtn = e.target.closest('.edit-name-btn');
+            
+            if (deleteBtn) {
+                const index = parseInt(deleteBtn.dataset.index, 10);
+                deleteHabit(index);
+            } else if (resetBtn) {
+                const index = parseInt(resetBtn.dataset.index, 10);
+                resetHabitProgress(index);
+            } else if (editBtn) {
+                const index = parseInt(editBtn.dataset.index, 10);
+                editHabitName(index);
+            }
+        });
+
+        saveEditedHabitBtn.addEventListener('click', saveEditedName);
+        cancelEditBtn.addEventListener('click', () => {
+            editHabitModal.classList.add('hidden');
+        });
+
+        saveDetailsBtn.addEventListener('click', saveDetails);
+
+        backButton.addEventListener('click', () => {
+            habitDetails.classList.add('hidden');
+            habitTracker.classList.remove('hidden');
+            renderHabits();
+        });
+
+        backToHabitsButton.addEventListener('click', () => {
+            calendarView.classList.add('hidden');
+            habitTracker.classList.remove('hidden');
+            renderHabits();
+        });
+
+        calendarContainer.addEventListener('click', (e) => {
+            const dayCell = e.target.closest('.day-cell');
+            if (dayCell && dayCell.dataset.date) {
+                showModal(dayCell.dataset.date);
+            }
+        });
+
+        completionModal.addEventListener('click', (e) => {
+            const completionButton = e.target.closest('[data-completion]');
+            if (completionButton) {
+                const completion = parseInt(completionButton.dataset.completion, 10);
+                saveCompletionStatus(completion);
+            } else if (e.target.id === 'completionModal') {
+                hideModal();
+            }
+        });
+        
+    </script>
+</body>
+</html>
